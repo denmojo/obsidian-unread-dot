@@ -1,5 +1,7 @@
 .nav-file-title.unread-dot-mark .nav-file-title-content::before,
-.nav-file-title.unread-dot-modified .nav-file-title-content::before {
+.nav-file-title.unread-dot-modified .nav-file-title-content::before,
+.nav-folder-title.unread-dot-mark .nav-folder-title-content::before,
+.nav-folder-title.unread-dot-modified .nav-folder-title-content::before {
   content: '';
   display: inline-block;
   width: 8px;
@@ -10,10 +12,12 @@
   flex-shrink: 0;
 }
 
-.nav-file-title.unread-dot-mark .nav-file-title-content::before {
+.nav-file-title.unread-dot-mark .nav-file-title-content::before,
+.nav-folder-title.unread-dot-mark .nav-folder-title-content::before {
   background-color: var(--unread-dot-color, #3b82f6);
 }
 
-.nav-file-title.unread-dot-modified .nav-file-title-content::before {
+.nav-file-title.unread-dot-modified .nav-file-title-content::before,
+.nav-folder-title.unread-dot-modified .nav-folder-title-content::before {
   background-color: var(--unread-dot-modified-color, #f59e0b);
 }

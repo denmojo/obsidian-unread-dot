@@ -223,6 +223,20 @@ class UnreadDotPlugin extends obsidian.Plugin {
   }
 
   refreshExplorer() {
+    const folderUnread = new Set();
+    const folderModified = new Set();
+    const addAncestors = (path, set) => {
+      let idx = path.lastIndexOf('/');
+      while (idx > 0) {
+        path = path.slice(0, idx);
+        if (set.has(path)) return;
+        set.add(path);
+        idx = path.lastIndexOf('/');
+      }
+    };
+    for (const p of this.unread) addAncestors(p, folderUnread);
+    for (const p of this.modified) addAncestors(p, folderModified);
+
     const leaves = this.app.workspace.getLeavesOfType('file-explorer');
     for (const leaf of leaves) {
       const view = leaf.view;
@@ -231,8 +245,11 @@ class UnreadDotPlugin extends obsidian.Plugin {
         const item = view.fileItems[path];
         const el = item.selfEl || item.titleEl;
         if (!el) continue;
-        const wantUnread = this.unread.has(path);
-        const wantModified = !wantUnread && this.modified.has(path);
+        const isFolder = item.file instanceof obsidian.TFolder;
+        const wantUnread = isFolder ? folderUnread.has(path) : this.unread.has(path);
+        const wantModified = isFolder
+          ? (!wantUnread && folderModified.has(path))
+          : (!wantUnread && this.modified.has(path));
         const hasUnread = el.classList.contains(UNREAD_CLASS);
         const hasModified = el.classList.contains(MODIFIED_CLASS);
         if (wantUnread !== hasUnread) el.classList.toggle(UNREAD_CLASS, wantUnread);
