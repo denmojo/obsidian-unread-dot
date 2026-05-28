@@ -71,24 +71,46 @@ class UnreadDotPlugin extends obsidian.Plugin {
     }));
 
     this.registerEvent(this.app.workspace.on('file-menu', (menu, file) => {
-      if (!(file instanceof obsidian.TFile)) return;
-      if (this.isIgnored(file.path, file.extension)) return;
-      const isMarked = this.unread.has(file.path) || this.modified.has(file.path);
-      menu.addItem((item) => {
-        item
-          .setTitle(isMarked ? 'Mark as read' : 'Mark as unread')
-          .setIcon(isMarked ? 'check-circle' : 'circle')
-          .onClick(async () => {
-            if (isMarked) {
-              this.unread.delete(file.path);
-              this.modified.delete(file.path);
-            } else {
-              this.unread.add(file.path);
-            }
-            await this.persist();
-            this.scheduleRefresh();
-          });
-      });
+      if (file instanceof obsidian.TFile) {
+        if (this.isIgnored(file.path, file.extension)) return;
+        const isMarked = this.unread.has(file.path) || this.modified.has(file.path);
+        menu.addItem((item) => {
+          item
+            .setTitle(isMarked ? 'Mark as read' : 'Mark as unread')
+            .setIcon(isMarked ? 'check-circle' : 'circle')
+            .onClick(async () => {
+              if (isMarked) {
+                this.unread.delete(file.path);
+                this.modified.delete(file.path);
+              } else {
+                this.unread.add(file.path);
+              }
+              await this.persist();
+              this.scheduleRefresh();
+            });
+        });
+        return;
+      }
+      if (file instanceof obsidian.TFolder) {
+        menu.addItem((item) => {
+          item
+            .setTitle('Mark all in folder as read')
+            .setIcon('check-circle')
+            .onClick(async () => {
+              let count = 0;
+              obsidian.Vault.recurseChildren(file, (child) => {
+                if (!(child instanceof obsidian.TFile)) return;
+                let removed = false;
+                if (this.unread.delete(child.path)) removed = true;
+                if (this.modified.delete(child.path)) removed = true;
+                if (removed) count++;
+              });
+              await this.persist();
+              this.scheduleRefresh();
+              new obsidian.Notice(`Unread Dot: marked ${count} note${count === 1 ? '' : 's'} as read`);
+            });
+        });
+      }
     }));
 
     this.registerEvent(this.app.vault.on('delete', (file) => {
