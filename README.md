@@ -12,6 +12,7 @@ A small Obsidian plugin that marks newly created files with a blue dot and exter
 - File-explorer only. Wikilinks, graph view, and the editor are untouched.
 - Optional ignore lists by extension or path prefix (e.g., skip attachments).
 - Right-click any file for "Mark as read" / "Mark as unread".
+- Right-click any folder for "Mark all in folder as read" (recursive).
 - Commands: "Mark all notes as read", "Mark current note as unread".
 
 ## Colors
@@ -68,6 +69,8 @@ Changes to ignore rules apply immediately and prune any currently marked files t
 ## Right-click menu
 
 Right-click any file in the explorer to toggle its unread state. Files matching an ignore rule do not show the menu item.
+
+Right-click any folder for **Mark all in folder as read**. This clears unread and modified marks for every descendant file at any depth and reports the count in a Notice. Useful after blanket subtree reorganizations that mark many files as modified at once.
 
 ## Known limitations
 
