@@ -19,7 +19,7 @@ Existing files in the vault when you install the plugin are treated as already r
 
 ## Installation
 
-### From Community Plugins (once approved)
+### From Community Plugins
 
 1. Settings → Community plugins → Browse
 2. Search for "Unread Dot"
