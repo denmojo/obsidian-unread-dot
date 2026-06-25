@@ -48,20 +48,39 @@ class UnreadDotPlugin extends obsidian.Plugin {
     }));
 
     this.registerEvent(this.app.workspace.on('file-menu', (menu, file) => {
-      if (!(file instanceof obsidian.TFile)) return;
-      if (this.isIgnored(file.path, file.extension)) return;
-      const isUnread = this.unread.has(file.path);
-      menu.addItem((item) => {
-        item
-          .setTitle(isUnread ? 'Mark as read' : 'Mark as unread')
-          .setIcon(isUnread ? 'check-circle' : 'circle')
-          .onClick(async () => {
-            if (isUnread) this.unread.delete(file.path);
-            else this.unread.add(file.path);
-            await this.persist();
-            this.scheduleRefresh();
-          });
-      });
+      if (file instanceof obsidian.TFile) {
+        if (this.isIgnored(file.path, file.extension)) return;
+        const isUnread = this.unread.has(file.path);
+        menu.addItem((item) => {
+          item
+            .setTitle(isUnread ? 'Mark as read' : 'Mark as unread')
+            .setIcon(isUnread ? 'check-circle' : 'circle')
+            .onClick(async () => {
+              if (isUnread) this.unread.delete(file.path);
+              else this.unread.add(file.path);
+              await this.persist();
+              this.scheduleRefresh();
+            });
+        });
+        return;
+      }
+      if (file instanceof obsidian.TFolder) {
+        menu.addItem((item) => {
+          item
+            .setTitle('Mark all in folder as read')
+            .setIcon('check-circle')
+            .onClick(async () => {
+              let count = 0;
+              obsidian.Vault.recurseChildren(file, (child) => {
+                if (!(child instanceof obsidian.TFile)) return;
+                if (this.unread.delete(child.path)) count++;
+              });
+              await this.persist();
+              this.scheduleRefresh();
+              new obsidian.Notice(`Unread Dot: marked ${count} note${count === 1 ? '' : 's'} as read`);
+            });
+        });
+      }
     }));
 
     this.registerEvent(this.app.vault.on('delete', (file) => {
@@ -161,6 +180,18 @@ class UnreadDotPlugin extends obsidian.Plugin {
   }
 
   refreshExplorer() {
+    const folderUnread = new Set();
+    const addAncestors = (path) => {
+      let idx = path.lastIndexOf('/');
+      while (idx > 0) {
+        path = path.slice(0, idx);
+        if (folderUnread.has(path)) return;
+        folderUnread.add(path);
+        idx = path.lastIndexOf('/');
+      }
+    };
+    for (const p of this.unread) addAncestors(p);
+
     const leaves = this.app.workspace.getLeavesOfType('file-explorer');
     for (const leaf of leaves) {
       const view = leaf.view;
@@ -169,7 +200,8 @@ class UnreadDotPlugin extends obsidian.Plugin {
         const item = view.fileItems[path];
         const el = item.selfEl || item.titleEl;
         if (!el) continue;
-        const shouldMark = this.unread.has(path);
+        const isFolder = item.file instanceof obsidian.TFolder;
+        const shouldMark = isFolder ? folderUnread.has(path) : this.unread.has(path);
         const hasMark = el.classList.contains(MARK_CLASS);
         if (shouldMark && !hasMark) el.classList.add(MARK_CLASS);
         else if (!shouldMark && hasMark) el.classList.remove(MARK_CLASS);

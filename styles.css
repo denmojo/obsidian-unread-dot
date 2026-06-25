@@ -1,4 +1,5 @@
-.nav-file-title.unread-dot-mark .nav-file-title-content::before {
+.nav-file-title.unread-dot-mark .nav-file-title-content::before,
+.nav-folder-title.unread-dot-mark .nav-folder-title-content::before {
   content: '';
   display: inline-block;
   width: 8px;
