@@ -70,11 +70,13 @@ class UnreadDotPlugin extends obsidian.Plugin {
             .setTitle('Mark all in folder as read')
             .setIcon('check-circle')
             .onClick(async () => {
-              let count = 0;
-              obsidian.Vault.recurseChildren(file, (child) => {
-                if (!(child instanceof obsidian.TFile)) return;
-                if (this.unread.delete(child.path)) count++;
-              });
+              // Vault paths are relative to the root. Include missing descendants too.
+              const prefix = file.path === '/' ? '' : file.path + '/';
+              const before = this.unread.size;
+              for (const path of this.unread) {
+                if (path.startsWith(prefix)) this.unread.delete(path);
+              }
+              const count = before - this.unread.size;
               await this.persist();
               this.scheduleRefresh();
               new obsidian.Notice(`Unread Dot: marked ${count} note${count === 1 ? '' : 's'} as read`);
@@ -84,15 +86,20 @@ class UnreadDotPlugin extends obsidian.Plugin {
     }));
 
     this.registerEvent(this.app.vault.on('delete', (file) => {
-      if (this.unread.has(file.path)) {
-        this.unread.delete(file.path);
+      if (this.unread.delete(file.path)) {
         this.persist();
+        this.scheduleRefresh();
       }
     }));
 
     this.app.workspace.onLayoutReady(() => {
       this.layoutReady = true;
-      if (!this.initialized) {
+      // Only now can we distinguish offline deletions from files still loading.
+      const before = this.unread.size;
+      for (const path of this.unread) {
+        if (this.app.vault.getAbstractFileByPath(path) === null) this.unread.delete(path);
+      }
+      if (!this.initialized || this.unread.size !== before) {
         this.initialized = true;
         this.persist();
       }
